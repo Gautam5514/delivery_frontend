@@ -89,6 +89,7 @@ const policySections = [
       "Cloudinary may store uploaded selfies and event photos.",
       "MongoDB stores application records, guest metadata, and matching records.",
       "Resend sends transactional email notifications.",
+      "If you choose Google sign-in, Google Firebase Authentication processes your name, email address, and profile picture.",
       "Razorpay handles billing and payment flows for paid plans.",
       "Sentry may receive technical error logs used to diagnose failures.",
     ],

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { apiCall, setAuthSession } from "../utils/api";
+import { getGoogleIdToken } from "@/lib/googleSignIn";
 import { useToast } from "@/components/ui/ToastProvider";
 
 const FEATURES = [
@@ -41,6 +42,17 @@ function Field({ label, icon, ...inputProps }) {
   );
 }
 
+function GoogleLogo() {
+  return (
+    <svg viewBox="0 0 48 48" className="h-[18px] w-[18px]" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+
 // ── Main page ──────────────────────────────────────────────────────────────────
 export default function AuthPage() {
   const toast  = useToast();
@@ -67,6 +79,37 @@ export default function AuthPage() {
     setError("");
   };
 
+  const openSession = async ({ token, user }) => {
+    await setAuthSession(token, user);
+    toast.success(user?.role === "admin" ? "Welcome back." : "Access granted.");
+    router.push(user?.role === "admin" ? "/admin" : "/gallery");
+  };
+
+  const signInWithGoogle = async () => {
+    const isSignup = !isGuest && mode === "signup";
+    if (isSignup && !form.inviteCode.trim()) {
+      setError("Enter your invite code first, then continue with Google.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    try {
+      const idToken = await getGoogleIdToken();
+      if (!idToken) return;
+      const data = await apiCall("/auth/google", {
+        method: "POST",
+        body: JSON.stringify({ idToken, role, ...(isSignup ? { inviteCode: form.inviteCode } : {}) }),
+      });
+      await openSession(data);
+    } catch (err) {
+      const message = err.message || "Google sign-in failed";
+      setError(message);
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const submit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -90,9 +133,7 @@ export default function AuthPage() {
         body: JSON.stringify(payload),
       });
 
-      await setAuthSession(data.token, data.user);
-      toast.success(data.user?.role === "admin" ? "Welcome back." : "Access granted.");
-      router.push(data.user?.role === "admin" ? "/admin" : "/gallery");
+      await openSession(data);
     } catch (err) {
       const message = err.message || "Authentication failed";
       setError(message);
@@ -415,10 +456,25 @@ export default function AuthPage() {
               </button>
             </form>
 
+            <div className="my-4 flex items-center gap-3 text-xs text-zinc-600">
+              <span className="h-px flex-1 bg-white/[0.08]" />
+              or
+              <span className="h-px flex-1 bg-white/[0.08]" />
+            </div>
+            <button
+              type="button"
+              onClick={signInWithGoogle}
+              disabled={loading}
+              className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/[0.12] bg-white/[0.04] px-5 py-3 text-sm font-semibold text-white transition-all duration-150 hover:bg-white/[0.08] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <GoogleLogo />
+              {!isGuest && mode === "signup" ? "Sign up with Google" : "Continue with Google"}
+            </button>
+
             {/* Footer hint */}
             <p className="mt-6 text-center text-xs leading-relaxed text-zinc-700">
               {isGuest
-                ? "No password needed — just the email you used at registration."
+                ? "No password needed. Use the Google account or email you registered with."
                 : "Admin accounts require an invite code from your organization."}
             </p>
           </motion.div>
