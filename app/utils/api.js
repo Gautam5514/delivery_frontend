@@ -89,7 +89,10 @@ const parseResponse = async (response) => {
   if (!response.ok) {
     if (response.status === 401) {
       // Fire-and-forget: clear the stale session without blocking the error throw
-      clearAuthSession().catch(() => {});
+      // and let an open admin page notice and return to sign-in.
+      clearAuthSession()
+        .then(() => window.dispatchEvent(new Event("admin-profile-updated")))
+        .catch(() => {});
     }
     throw new Error(
       data?.error || text || `Request failed with status ${response.status}`

@@ -23,6 +23,7 @@ import {
   setAuthSession,
   updateAuthUser,
 } from "@/app/utils/api";
+import PasswordForm from "@/components/admin/PasswordForm";
 import { useToast } from "@/components/ui/ToastProvider";
 
 // ─── Preferences (localStorage, no backend needed) ────────────────────────────
@@ -364,6 +365,16 @@ export default function AdminProfilePage() {
 
           </div>
         </form>
+      </Card>
+
+      {/* ── Password ── */}
+      <Card>
+        <SectionLabel
+          eyebrow="Security"
+          title="Password"
+          description="Changing it signs you out on every other device."
+        />
+        <PasswordForm user={profile} />
       </Card>
 
       {/* ── Preferences ── */}
