@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Navbar from "@/components/landing/Navbar";
 import PremiumFooter from "@/components/landing/PremiumFooter";
-import PhotographerWordmarkSection from "@/components/landing/PhotographerWordmarkSection";
+import CameraSection from "@/components/landing/CameraSection";
 import {
   ArrowRight,
   BookOpen,
@@ -274,7 +274,7 @@ export default function BlogPage() {
       </main>
 
       <PremiumFooter />
-      <PhotographerWordmarkSection />
+      <CameraSection />
     </div>
   );
 }

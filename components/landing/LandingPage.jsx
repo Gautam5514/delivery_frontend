@@ -15,7 +15,7 @@ const GlobalNetworkSection = dynamic(() => import("./GlobalNetworkSection"));
 const FaqSection = dynamic(() => import("./FaqSection"));
 const FinalCtaSection = dynamic(() => import("./FinalCtaSection"));
 const PremiumFooter = dynamic(() => import("./PremiumFooter"));
-const PhotographerWordmarkSection = dynamic(() => import("./PhotographerWordmarkSection"));
+const CameraSection = dynamic(() => import("./CameraSection"));
 
 export default function LandingPage() {
   return (
@@ -41,7 +41,7 @@ export default function LandingPage() {
           <FinalCtaSection />
         </main>
         <PremiumFooter />
-        <PhotographerWordmarkSection />
+        <CameraSection />
       </div>
     </div>
   );

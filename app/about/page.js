@@ -1,7 +1,7 @@
 import Navbar from "@/components/landing/Navbar";
 import AboutMissionSection from "@/components/landing/AboutMissionSection";
 import PremiumFooter from "@/components/landing/PremiumFooter";
-import PhotographerWordmarkSection from "@/components/landing/PhotographerWordmarkSection";
+import CameraSection from "@/components/landing/CameraSection";
 import {
   StaticPageHero,
   StaticPageHighlights,
@@ -62,7 +62,7 @@ export default function AboutPage() {
           />
         </main>
         <PremiumFooter />
-        <PhotographerWordmarkSection />
+        <CameraSection />
       </div>
     </div>
   );

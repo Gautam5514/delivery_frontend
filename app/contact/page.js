@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Navbar from "@/components/landing/Navbar";
 import PremiumFooter from "@/components/landing/PremiumFooter";
-import PhotographerWordmarkSection from "@/components/landing/PhotographerWordmarkSection";
+import CameraSection from "@/components/landing/CameraSection";
 import {
   ArrowRight,
   CalendarCheck,
@@ -487,7 +487,7 @@ export default function ContactPage() {
       </main>
 
       <PremiumFooter />
-      <PhotographerWordmarkSection />
+      <CameraSection />
     </div>
   );
 }

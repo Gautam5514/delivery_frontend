@@ -1,6 +1,6 @@
 import Navbar from "@/components/landing/Navbar";
 import PremiumFooter from "@/components/landing/PremiumFooter";
-import PhotographerWordmarkSection from "@/components/landing/PhotographerWordmarkSection";
+import CameraSection from "@/components/landing/CameraSection";
 import {
   StaticPageHero,
   StaticPageHighlights,
@@ -118,7 +118,7 @@ export default function HowItWorksPage() {
           />
         </main>
         <PremiumFooter />
-        <PhotographerWordmarkSection />
+        <CameraSection />
       </div>
     </div>
   );

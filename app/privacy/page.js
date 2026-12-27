@@ -1,6 +1,6 @@
 import Navbar from "@/components/landing/Navbar";
 import PremiumFooter from "@/components/landing/PremiumFooter";
-import PhotographerWordmarkSection from "@/components/landing/PhotographerWordmarkSection";
+import CameraSection from "@/components/landing/CameraSection";
 import {
   CheckCircle2,
   Clock3,
@@ -200,7 +200,7 @@ export default function PrivacyPage() {
       </main>
 
       <PremiumFooter />
-      <PhotographerWordmarkSection />
+      <CameraSection />
     </div>
   );
 }

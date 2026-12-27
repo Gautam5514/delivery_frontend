@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Navbar from "@/components/landing/Navbar";
 import PremiumFooter from "@/components/landing/PremiumFooter";
-import PhotographerWordmarkSection from "@/components/landing/PhotographerWordmarkSection";
+import CameraSection from "@/components/landing/CameraSection";
 import { ArrowLeft, ArrowRight, CheckCircle2, Image as ImageIcon, Mail, QrCode } from "lucide-react";
 import { eventServices, serviceWorkflow } from "../serviceData";
 import { buildMetadata } from "../../seo.config";
@@ -162,7 +162,7 @@ export default async function ServiceDetailsPage({ params }) {
       </main>
 
       <PremiumFooter />
-      <PhotographerWordmarkSection />
+      <CameraSection />
     </div>
   );
 }
