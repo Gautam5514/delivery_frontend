@@ -6,7 +6,7 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
 import { eventServices } from "@/app/services/serviceData";
-import GooglePlayButton from "@/components/ui/GooglePlayButton";
+import GooglePlayButton, { PLAY_STORE_URL, PlayLogo } from "@/components/ui/GooglePlayButton";
 
 const mobileNavLinks = [
   { href: "/", label: "Home" },
@@ -103,13 +103,13 @@ export default function Navbar() {
               height={36}
               className="h-8 w-8 rounded-lg object-cover sm:h-9 sm:w-9"
             />
-            <span className="text-sm font-semibold tracking-[0.12em] text-zinc-900 sm:text-lg sm:tracking-[0.2em]">
+            <span className="text-xs font-semibold tracking-[0.02em] text-zinc-900 min-[400px]:text-sm min-[400px]:tracking-[0.12em] sm:text-lg sm:tracking-[0.2em]">
               FACEDELIVER
             </span>
           </Link>
 
-          {/* ── Desktop nav (md+) ── */}
-          <nav className="hidden items-center gap-6 text-xs font-semibold uppercase tracking-[0.2em] text-zinc-700 md:flex lg:gap-8">
+          {/* ── Desktop nav (xl+: it does not fit on anything narrower) ── */}
+          <nav className="hidden items-center gap-8 text-xs font-semibold uppercase tracking-[0.2em] text-zinc-700 xl:flex">
             <Link className="transition hover:text-zinc-900" href="/">
               Home
             </Link>
@@ -201,7 +201,17 @@ export default function Navbar() {
           </nav>
 
           {/* ── Right side actions ── */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <a
+              href={PLAY_STORE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Get the FaceDeliver app on Google Play"
+              title="Get the app on Google Play"
+              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white transition hover:bg-zinc-100 min-[350px]:flex"
+            >
+              <PlayLogo />
+            </a>
             <a
               href="/login"
               className="hidden rounded border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-zinc-700 transition hover:bg-zinc-100 md:inline-flex"
@@ -210,16 +220,16 @@ export default function Navbar() {
             </a>
             <a
               href="/admin"
-              className="whitespace-nowrap rounded border border-zinc-900/90 bg-zinc-900 px-2.5 py-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-white transition hover:bg-black sm:px-4 sm:text-xs sm:tracking-[0.15em]"
+              className="whitespace-nowrap rounded border border-zinc-900/90 bg-zinc-900 px-2 py-2 text-[10px] font-semibold uppercase tracking-[0.04em] text-white transition hover:bg-black sm:px-4 sm:text-xs sm:tracking-[0.15em]"
             >
               Create Event
             </a>
-            {/* Mobile hamburger (md-) */}
+            {/* Menu button, wherever the desktop nav is hidden */}
             <button
               type="button"
               aria-label="Open navigation menu"
               onClick={() => setMobileMenuOpen(true)}
-              className="ml-1 flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition hover:bg-zinc-100 md:hidden"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition hover:bg-zinc-100 xl:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
