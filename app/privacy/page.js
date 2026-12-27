@@ -27,7 +27,7 @@ const summaryItems = [
   {
     icon: Clock3,
     label: "Retention",
-    value: "10 day cleanup workflow",
+    value: "30 day cleanup workflow",
   },
   {
     icon: Trash2,
@@ -73,7 +73,7 @@ const policySections = [
   {
     title: "Data deletion and retention",
     body:
-      "The backend includes cleanup logic for old guest and photo assets, with a current retention target of 10 days.",
+      "The backend includes cleanup logic for old guest and photo assets, with a current retention target of 30 days.",
     items: [
       "Old event photos, guest selfies, and guest records are eligible for cleanup after the retention window.",
       "Guests can request deletion of their personal data from the authenticated account flow.",

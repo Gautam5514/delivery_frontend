@@ -8,7 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 const FEATURES = [
   { icon: Camera, label: "Face-matched personal gallery" },
   { icon: Zap,    label: "Instant delivery — no app required" },
-  { icon: Shield, label: "Biometric data auto-deleted in 10 days" },
+  { icon: Shield, label: "Biometric data auto-deleted in 30 days" },
 ];
 
 // The address typed on one auth screen, so the next one can start with it.

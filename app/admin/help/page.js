@@ -150,7 +150,7 @@ const faqs = [
   {
     question: "How long is guest data stored?",
     answer:
-      "Guest selfies and face descriptors are automatically deleted 10 days after event creation. Photo URLs and match records are retained until you delete the event. Guests are informed of this retention period during registration.",
+      "Guest selfies and face descriptors are automatically deleted 30 days after the guest registers. Event photos and their matches are deleted 30 days after upload. Guests are informed of this retention period during registration.",
   },
   {
     question: "What's the difference between Basic, Pro, and Premium plans?",

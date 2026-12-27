@@ -546,7 +546,7 @@ export default function GalleryPage() {
         <div className="flex items-start gap-2 px-3 pt-1">
           <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-300" />
           <p className="text-[10px] leading-relaxed text-zinc-300">
-            Face data auto-deleted 10 days after each event.
+            Face data auto-deleted 30 days after you register.
           </p>
         </div>
       </div>

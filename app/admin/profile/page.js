@@ -241,8 +241,8 @@ export default function AdminProfilePage() {
   const privacyItems = [
     {
       icon: Clock,
-      title: "10-day guest data retention",
-      body: "Guest selfies and face descriptors are deleted automatically 10 days after creation.",
+      title: "30-day guest data retention",
+      body: "Guest selfies and face descriptors are deleted automatically 30 days after creation.",
     },
     {
       icon: ShieldCheck,
