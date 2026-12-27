@@ -86,7 +86,7 @@ const policySections = [
     body:
       "FaceDeliver uses infrastructure providers to store assets, send email, process payments, and monitor reliability.",
     items: [
-      "Cloudinary may store uploaded selfies and event photos.",
+      "Cloudflare R2 and Cloudinary may store uploaded selfies and event photos.",
       "MongoDB stores application records, guest metadata, and matching records.",
       "Resend sends transactional email notifications.",
       "If you choose Google sign-in, Google Firebase Authentication processes your name, email address, and profile picture.",

@@ -50,7 +50,7 @@ function PrivacyModal({ show, onClose, onAccept }) {
               {[
                 ["What we collect", "A photo of your face and a mathematical face descriptor for photo matching only."],
                 ["Why", "To find and deliver your event photos. No other purpose, ever."],
-                ["Storage", "Your selfie is stored on Cloudinary (US servers). Face descriptor in our database."],
+                ["Storage", "Your selfie is stored on Cloudflare R2 or Cloudinary, which may be outside India. Face descriptor in our database."],
                 ["Retention", "All face data is permanently deleted 10 days after the event."],
                 ["Your rights", "Delete all your data instantly from your photo gallery after registration, or email hellobj16@gmail.com for manual removal."],
               ].map(([title, body]) => (
