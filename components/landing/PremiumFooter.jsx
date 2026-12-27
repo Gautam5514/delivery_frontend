@@ -3,6 +3,7 @@
 import { Facebook, Instagram, Linkedin, Twitter, Mail, MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import GooglePlayButton from "@/components/ui/GooglePlayButton";
 
 export default function Footer() {
   return (
@@ -34,6 +35,7 @@ export default function Footer() {
               <SocialIcon icon={Twitter} />
               <SocialIcon icon={Linkedin} />
             </div>
+            <GooglePlayButton className="mt-6" />
           </div>
 
           <div className="lg:col-span-2">

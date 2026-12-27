@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ScanFace } from "lucide-react";
+import { PLAY_STORE_URL, PlayLogo } from "@/components/ui/GooglePlayButton";
 import ScrollMorphHero from "@/components/ui/scroll-morph-hero";
 
 // 240×340 crops of the photos in /images, about 10 KB each.
@@ -36,13 +37,21 @@ export default function HeroSection() {
           in Seconds.
         </span>
       </h1>
-      <div className="mt-5 flex flex-col items-center justify-center gap-2.5 md:mt-6 md:flex-row">
+      <div className="mt-5 flex flex-col items-center justify-center gap-2.5 md:mx-auto md:mt-6 md:max-w-[340px] md:flex-row md:flex-wrap">
         <Link href="/register" className={`${BUTTON} border-zinc-900 bg-zinc-900 text-white hover:bg-black`}>
           Get my photos
         </Link>
         <Link href="/admin" className={`${BUTTON} border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100`}>
           Create event
         </Link>
+        <a
+          href={PLAY_STORE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${BUTTON} gap-2 border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100`}
+        >
+          <PlayLogo className="h-4 w-4" /> Get the app
+        </a>
       </div>
     </ScrollMorphHero>
   );

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, Camera, Check, ImageUp, Images, Mail, RefreshCw, RotateCcw, ShieldCheck } from "lucide-react";
 import { MotionConfig, motion } from "framer-motion";
 import { Brand, GoogleLogo, carryEmail } from "@/components/auth/AuthUI";
+import GooglePlayButton from "@/components/ui/GooglePlayButton";
 import { apiCall, setAuthSession } from "../utils/api";
 import PhotoWall from "./PhotoWall";
 import PrivacySheet from "./PrivacySheet";
@@ -373,6 +374,7 @@ export default function RegisterFlow({ eventCode }) {
         <button type="button" onClick={startOver} disabled={Boolean(busy)} className={SECONDARY}>
           Register another guest
         </button>
+        <GooglePlayButton light className="w-full" />
       </div>
     </>
   );

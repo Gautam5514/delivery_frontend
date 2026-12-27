@@ -14,7 +14,7 @@ const defaultFaqItems = [
   },
   {
     q: "Do guests need to download an app to view their photos?",
-    a: "No. FaceDeliver works in any web browser on any phone or laptop. Guests just open a link or scan a QR code — there is nothing to download from the App Store or Google Play, so anyone can access their event photos in seconds.",
+    a: "No. FaceDeliver works in any web browser on any phone or laptop. Guests just open a link or scan a QR code — there is nothing they have to download, so anyone can access their event photos in seconds. If they prefer an app, FaceDeliver for Android is on Google Play.",
   },
   {
     q: "How does the facial recognition work?",

@@ -6,6 +6,7 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
 import { eventServices } from "@/app/services/serviceData";
+import GooglePlayButton from "@/components/ui/GooglePlayButton";
 
 const mobileNavLinks = [
   { href: "/", label: "Home" },
@@ -335,6 +336,7 @@ export default function Navbar() {
                 >
                   Create Event
                 </a>
+                <GooglePlayButton light className="w-full" onClick={() => setMobileMenuOpen(false)} />
               </div>
             </motion.div>
           </>
