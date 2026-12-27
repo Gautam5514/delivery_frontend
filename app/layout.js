@@ -6,7 +6,7 @@ import {
   SITE_NAME,
   SITE_DESCRIPTION,
   SITE_KEYWORDS,
-  OG_IMAGE,
+  shareMetadata,
 } from "./seo.config";
 import "./globals.css";
 
@@ -39,24 +39,11 @@ export const metadata = {
     title: "FaceDeliver",
   },
   icons: {
-    icon: "/logo.webp",
-    shortcut: "/logo.webp",
+    icon: "/icon-192.png",
+    shortcut: "/icon-192.png",
     apple: "/apple-icon-180.png",
   },
-  openGraph: {
-    type: "website",
-    url: SITE_URL,
-    siteName: SITE_NAME,
-    title: "FaceDeliver – AI Event Photo Delivery with Face Recognition",
-    description: SITE_DESCRIPTION,
-    images: [{ url: OG_IMAGE }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "FaceDeliver – AI Event Photo Delivery with Face Recognition",
-    description: SITE_DESCRIPTION,
-    images: [OG_IMAGE],
-  },
+  ...shareMetadata(),
   robots: {
     index: true,
     follow: true,
@@ -75,7 +62,7 @@ const organizationJsonLd = {
   "@type": "Organization",
   name: SITE_NAME,
   url: SITE_URL,
-  logo: `${SITE_URL}/logo.webp`,
+  logo: `${SITE_URL}/icon-512.png`,
   description: SITE_DESCRIPTION,
 };
 

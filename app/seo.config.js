@@ -9,9 +9,35 @@ export const SITE_NAME = "FaceDeliver";
 export const SITE_DESCRIPTION =
   "FaceDeliver uses AI face recognition to instantly deliver event photos to every guest. QR-code galleries for weddings, schools, college fests, corporate events and more.";
 
-// Default share image used for Open Graph / Twitter. Add a 1200x630 image at
-// /public/og-image.png for best results (falls back to the logo for now).
-export const OG_IMAGE = "/og-image.png";
+// What people see when a link is shared (WhatsApp, Instagram, iMessage...):
+// the logo and one short line. Search engines still get SITE_DESCRIPTION.
+// Chat apps cache the picture by address: to change it, use a new file name.
+export const SHARE_TEXT = "Your event photos, found with one selfie.";
+export const OG_IMAGE = {
+  url: "/share-logo.png",
+  width: 1200,
+  height: 630,
+  type: "image/png",
+  alt: "FaceDeliver logo",
+};
+
+export const shareMetadata = ({ title = SITE_NAME, url = SITE_URL, image, ...openGraph } = {}) => ({
+  openGraph: {
+    type: "website",
+    url,
+    siteName: SITE_NAME,
+    title,
+    description: SHARE_TEXT,
+    images: [image ? { url: image } : OG_IMAGE],
+    ...openGraph,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description: SHARE_TEXT,
+    images: [image || OG_IMAGE],
+  },
+});
 
 export const SITE_KEYWORDS = [
   "event photo delivery",
@@ -42,32 +68,19 @@ export function buildMetadata({
   authors,
 }) {
   const url = canonical(path);
-  const img = image || OG_IMAGE;
   return {
     title,
     description,
     ...(keywords?.length ? { keywords } : {}),
     ...(authors?.length ? { authors: authors.map((name) => ({ name })) } : {}),
     alternates: { canonical: url },
-    openGraph: {
-      type,
+    ...shareMetadata({
+      title,
       url,
-      siteName: SITE_NAME,
-      title,
-      description,
-      images: [{ url: img }],
-      ...(type === "article"
-        ? {
-            ...(publishedTime ? { publishedTime } : {}),
-            ...(authors?.length ? { authors } : {}),
-          }
-        : {}),
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [img],
-    },
+      image,
+      type,
+      ...(type === "article" && publishedTime ? { publishedTime } : {}),
+      ...(type === "article" && authors?.length ? { authors } : {}),
+    }),
   };
 }

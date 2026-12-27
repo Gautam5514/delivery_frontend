@@ -25,7 +25,6 @@ export async function generateMetadata({ params }) {
     title: `${service.title} Photo Delivery – AI Face Matching`,
     description: service.description,
     path: `/services/${service.slug}`,
-    image: service.image,
   });
 }
 

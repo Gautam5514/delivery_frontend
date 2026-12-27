@@ -103,7 +103,7 @@ export default async function BlogDetailPage({ params }) {
       "@type": "Organization",
       name: SITE_NAME,
       url: SITE_URL,
-      logo: { "@type": "ImageObject", url: `${SITE_URL}/logo.webp` },
+      logo: { "@type": "ImageObject", url: `${SITE_URL}/icon-512.png` },
     },
     mainEntityOfPage: postUrl,
   };
