@@ -1,63 +1,49 @@
-"use client";
-
 import Link from "next/link";
-import TiltedGridHero from "@/components/ui/tilted-grid-hero";
+import { ScanFace } from "lucide-react";
+import ScrollMorphHero from "@/components/ui/scroll-morph-hero";
 
-const images = [
-  "/images/hero_wedding.webp",
-  "/images/card_birthday.webp",
-  "/images/feat_camera_pro.webp",
-  "/images/hero_corporate.webp",
-  "/images/card_festival.webp",
-  "/images/hero_photography.webp",
-  "/images/card_wedding.webp",
-  "/images/hero_birthday.webp",
-  "/images/card_college.webp",
-  "/images/feat_selfie.webp",
-  "/images/hero_college.webp",
-  "/images/card_corporate.webp",
-].map((src) => ({ src, alt: "" }));
+// 240×340 crops of the photos in /images, about 10 KB each.
+const images = Array.from(
+  { length: 20 },
+  (_, i) => `/images/hero-cards/${String(i + 1).padStart(2, "0")}.webp`
+);
+
+const BUTTON =
+  "pointer-events-auto inline-flex items-center justify-center whitespace-nowrap rounded-full border px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] transition hover:-translate-y-0.5";
 
 export default function HeroSection() {
   return (
-    <TiltedGridHero
+    <ScrollMorphHero
       images={images}
-      axis={60}
-      speed={6}
-      tileHeight={30}
-      className="min-h-[680px] h-[calc(100vh-4rem)] w-full bg-[#09090b]"
+      cardBack={<ScanFace className="h-5 w-5 md:h-6 md:w-6" />}
+      hint={
+        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
+          Scroll to explore
+        </p>
+      }
+      details={
+        <p className="text-balance text-sm leading-6 text-zinc-600 sm:text-base">
+          One link after any trip, party or wedding. AI face recognition gives
+          everyone the photos they are in.
+        </p>
+      }
     >
-      <div className="relative z-10 flex h-full flex-col items-center justify-between px-6 pb-12 pt-10 text-center sm:pt-12">
-        <div>
-      <h1 className="mx-auto max-w-5xl text-balance text-3xl font-medium leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-5xl">
-        Every Guest. Every Photo.{" "}
-        <span className="text-zinc-500">Delivered in Seconds.</span>
+      <h1 className="text-[clamp(22px,6.6vw,26px)] font-semibold leading-[1.15] tracking-tight md:text-[clamp(28px,5.2svh,46px)]">
+        <span className="block">Every Guest.</span>
+        <span className="block">Every Photo.</span>
+        <span className="block text-zinc-500">
+          Delivered <br className="md:hidden" />
+          in Seconds.
+        </span>
       </h1>
-
-      <p className="mx-auto mt-5 max-w-3xl text-balance text-sm leading-6 text-zinc-400 sm:text-base">
-        FaceDeliver uses AI face recognition to hand every guest their own event
-        photos instantly, with a single QR scan.
-      </p>
-        </div>
-
-        <div>
-      <div className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
-        <Link
-          href="/register"
-          className="inline-flex w-full items-center justify-center rounded-full border border-white bg-white px-6 py-2.5 text-xs font-medium uppercase tracking-[0.18em] text-zinc-900 shadow-lg shadow-black/30 transition hover:-translate-y-0.5 hover:bg-zinc-200 hover:shadow-xl sm:w-auto"
-        >
-          Start as Guest
+      <div className="mt-5 flex flex-col items-center justify-center gap-2.5 md:mt-6 md:flex-row">
+        <Link href="/register" className={`${BUTTON} border-zinc-900 bg-zinc-900 text-white hover:bg-black`}>
+          Get my photos
         </Link>
-        <Link
-          href="/admin"
-          className="inline-flex w-full items-center justify-center rounded-full border border-white/25 bg-white/5 px-6 py-2.5 text-xs font-medium uppercase tracking-[0.18em] text-white backdrop-blur-sm transition hover:-translate-y-0.5 hover:bg-white/15 sm:w-auto"
-        >
-          Create Event
+        <Link href="/admin" className={`${BUTTON} border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100`}>
+          Create event
         </Link>
       </div>
-
-        </div>
-      </div>
-    </TiltedGridHero>
+    </ScrollMorphHero>
   );
 }

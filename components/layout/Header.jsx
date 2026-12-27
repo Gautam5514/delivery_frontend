@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import Avatar from "@/components/ui/Avatar";
 import Link from "next/link";
 import {
   ChevronDown,
@@ -95,7 +95,7 @@ const getPageTitle = (pathname) => {
   if (pathname?.startsWith("/admin/events")) return "Event Operations";
   if (pathname?.startsWith("/admin/billing")) return "Billing & Subscription";
   if (pathname?.startsWith("/admin/profile")) return "Profile Settings";
-  return "Admin Panel";
+  return "Host Workspace";
 };
 
 export default function Header({
@@ -135,7 +135,7 @@ export default function Header({
               animate={{ opacity: 1, y: 0 }}
               className="text-[11px] font-black uppercase tracking-[0.25em] text-zinc-400"
             >
-              Admin Workspace
+              Host Workspace
             </motion.p>
             <motion.h1
               initial={{ opacity: 0, y: 5 }}
@@ -213,17 +213,7 @@ export default function Header({
               aria-label="Open profile menu"
             >
               <span className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-white/15 text-sm font-black text-white">
-                {currentUser?.profileImageUrl ? (
-                  <Image
-                    src={currentUser.profileImageUrl}
-                    alt={displayName}
-                    fill
-                    sizes="36px"
-                    className="object-cover"
-                  />
-                ) : (
-                  initials
-                )}
+                <Avatar src={currentUser?.profileImageUrl} alt={displayName} sizes="36px" fallback={initials} />
               </span>
               {isProfileOpen ? (
                 <ChevronUp className="h-4 w-4 text-zinc-200" />

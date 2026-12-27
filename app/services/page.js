@@ -55,7 +55,7 @@ export default function ServicesPage() {
                   key={service.slug}
                   className="relative min-h-[190px] overflow-hidden rounded-xl border border-white bg-zinc-900"
                 >
-                  <img
+                  <img loading="lazy"
                     src={service.image}
                     alt={service.title}
                     className="absolute inset-0 h-full w-full object-cover opacity-74"
@@ -96,7 +96,7 @@ export default function ServicesPage() {
                   className="group overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm hover:shadow-md "
                 >
                   <div className="relative h-56 overflow-hidden bg-zinc-900">
-                    <img
+                    <img loading="lazy"
                       src={service.image}
                       alt={service.title}
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-105"

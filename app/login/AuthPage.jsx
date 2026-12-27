@@ -3,47 +3,39 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogIn, Mail, Lock, Send, UserPlus, Key, User } from "lucide-react";
+import { LogIn, Mail, Lock, Send, UserPlus, User } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { apiCall, setAuthSession } from "../utils/api";
 import {
-  AuthShell, CodeActions, CodeField, ErrorNote, Field, PasswordStrength, SubmitButton, carryEmail,
+  AuthShell, CodeActions, CodeField, ErrorNote, Field, GoogleLogo, PasswordStrength, SubmitButton, carryEmail, getCarriedEmail,
 } from "@/components/auth/AuthUI";
 import { getGoogleIdToken } from "@/lib/googleSignIn";
 import { useToast } from "@/components/ui/ToastProvider";
 
 const FIELD_VARIANTS = {
-  hidden: { opacity: 0, height: 0, marginBottom: 0 },
-  visible: { opacity: 1, height: "auto", marginBottom: 0 },
+  hidden: { opacity: 0, height: 0 },
+  visible: { opacity: 1, height: "auto" },
 };
 
-function GoogleLogo() {
-  return (
-    <svg viewBox="0 0 48 48" className="h-[18px] w-[18px]" aria-hidden="true">
-      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-    </svg>
-  );
-}
-
 // ── Main page ──────────────────────────────────────────────────────────────────
-export default function AuthPage({ initialEmail }) {
+export default function AuthPage({ initialEmail, initialRole }) {
   const toast  = useToast();
   const router = useRouter();
 
-  const [role,    setRole]    = useState("user");   // "user" | "admin"
+  const [role,    setRole]    = useState(initialRole); // "user" (guest) | "admin" (host)
   const [mode,    setMode]    = useState("login");  // "login" | "signup"
-  const [form,    setForm]    = useState({ name: "", email: initialEmail, password: "", inviteCode: "", code: "" });
-  const [codeMessage, setCodeMessage] = useState(""); // set once a guest code has been requested
+  const [form,    setForm]    = useState({ name: "", email: initialEmail || getCarriedEmail(), password: "", code: "" });
+  const [codeMessage, setCodeMessage] = useState(""); // set once a code has been requested
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState("");
 
   const isGuest = role === "user";
   const set     = (key) => (e) => setForm((p) => ({ ...p, [key]: e.target.value }));
 
-  const awaitingCode = isGuest && Boolean(codeMessage);
+  // Guests prove their email on every sign-in, hosts once when signing up.
+  const isSignup     = !isGuest && mode === "signup";
+  const needsCode    = isGuest || isSignup;
+  const awaitingCode = needsCode && Boolean(codeMessage);
 
   const resetCode = () => {
     setCodeMessage("");
@@ -55,27 +47,20 @@ export default function AuthPage({ initialEmail }) {
     resetCode();
     setRole(r);
     setMode("login");
-    setError("");
-    setForm((p) => ({ ...p, inviteCode: "" }));
   };
 
   const switchMode = (m) => {
+    resetCode();
     setMode(m);
-    setError("");
   };
 
   const openSession = async ({ token, user }) => {
     await setAuthSession(token, user);
-    toast.success(user?.role === "admin" ? "Welcome back." : "Access granted.");
+    toast.success(user?.role === "admin" ? "You're signed in." : "Access granted.");
     router.push(user?.role === "admin" ? "/admin" : "/gallery");
   };
 
   const signInWithGoogle = async () => {
-    const isSignup = !isGuest && mode === "signup";
-    if (isSignup && !form.inviteCode.trim()) {
-      setError("Enter your invite code first, then continue with Google.");
-      return;
-    }
     setLoading(true);
     setError("");
     try {
@@ -83,7 +68,7 @@ export default function AuthPage({ initialEmail }) {
       if (!idToken) return;
       const data = await apiCall("/auth/google", {
         method: "POST",
-        body: JSON.stringify({ idToken, role, ...(isSignup ? { inviteCode: form.inviteCode } : {}) }),
+        body: JSON.stringify({ idToken, role }),
       });
       await openSession(data);
     } catch (err) {
@@ -98,7 +83,7 @@ export default function AuthPage({ initialEmail }) {
     setLoading(true);
     setError("");
     try {
-      const { message } = await apiCall("/auth/guest-login/code", {
+      const { message } = await apiCall(isGuest ? "/auth/guest-login/code" : "/auth/signup/code", {
         method: "POST",
         body: JSON.stringify({ email: form.email }),
       });
@@ -115,7 +100,7 @@ export default function AuthPage({ initialEmail }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (isGuest && !awaitingCode) {
+    if (needsCode && !awaitingCode) {
       await sendCode();
       return;
     }
@@ -123,7 +108,7 @@ export default function AuthPage({ initialEmail }) {
     setError("");
     try {
       const endpoint = isGuest ? "/auth/guest-login"
-        : mode === "signup"    ? "/auth/signup"
+        : isSignup             ? "/auth/signup"
         : "/auth/login";
 
       const payload = isGuest
@@ -131,7 +116,7 @@ export default function AuthPage({ initialEmail }) {
         : {
             email: form.email,
             password: form.password,
-            ...(mode === "signup" ? { name: form.name, inviteCode: form.inviteCode } : {}),
+            ...(isSignup ? { name: form.name, code: form.code } : {}),
           };
 
       const data = await apiCall(endpoint, {
@@ -147,19 +132,20 @@ export default function AuthPage({ initialEmail }) {
     }
   };
 
-  const headingText = isGuest
-    ? awaitingCode ? "Check your email" : "Welcome back"
-    : mode === "signup" ? "Create account" : "Admin portal";
+  const headingText = awaitingCode ? "Check your email"
+    : isGuest  ? "Find your photos"
+    : isSignup ? "Create your account"
+    : "Share your photos";
 
-  const subtitleText = isGuest
-    ? codeMessage || "Use the email you registered with at the event."
-    : mode === "signup"
-    ? "Requires an admin invite code."
-    : "Secure access for event operators.";
+  const subtitleText = awaitingCode ? codeMessage
+    : isGuest  ? "Use the email you registered with at the event."
+    : isSignup ? "For anyone with photos to share: a trip, a party, a college fest or a wedding."
+    : "Log in to create events, upload photos and share the link.";
 
-  const [SubmitIcon, submitLabel] = isGuest
-    ? awaitingCode ? [LogIn, "View my gallery"] : [Send, "Email me a code"]
-    : mode === "signup" ? [UserPlus, "Create account"] : [LogIn, "Log in"];
+  const [SubmitIcon, submitLabel] = needsCode && !awaitingCode ? [Send, "Email me a code"]
+    : isGuest  ? [LogIn, "View my gallery"]
+    : isSignup ? [UserPlus, "Create account"]
+    : [LogIn, "Log in"];
 
   return (
     <AuthShell>
@@ -172,8 +158,8 @@ export default function AuthPage({ initialEmail }) {
           transition={{ type: "spring", stiffness: 500, damping: 38 }}
         />
         {[
-          { value: "user",  label: "Guest" },
-          { value: "admin", label: "Admin" },
+          { value: "user",  label: "Get my photos" },
+          { value: "admin", label: "Share photos" },
         ].map(({ value, label }) => (
           <button
             key={value}
@@ -216,7 +202,7 @@ export default function AuthPage({ initialEmail }) {
         </AnimatePresence>
       </div>
 
-      {/* ── Admin mode tab underlines ──────────────────────────────── */}
+      {/* ── Host mode tab underlines ──────────────────────────────── */}
       <AnimatePresence>
         {!isGuest && (
           <motion.div
@@ -258,9 +244,9 @@ export default function AuthPage({ initialEmail }) {
       {/* ── Form ──────────────────────────────────────────────────── */}
       <form onSubmit={submit} className="space-y-4">
 
-        {/* Name — admin signup only */}
+        {/* Name — host sign-up, before the code is sent */}
         <AnimatePresence>
-          {!isGuest && mode === "signup" && (
+          {isSignup && !awaitingCode && (
             <motion.div
               key="name-field"
               variants={FIELD_VARIANTS}
@@ -279,6 +265,7 @@ export default function AuthPage({ initialEmail }) {
                 value={form.name}
                 onChange={set("name")}
                 required
+                maxLength={100}
                 autoComplete="name"
               />
             </motion.div>
@@ -299,14 +286,14 @@ export default function AuthPage({ initialEmail }) {
           autoComplete="email"
         />
 
-        {/* Emailed code — guests, once requested */}
+        {/* Emailed code, once requested */}
         {awaitingCode && (
           <CodeField value={form.code} onChange={(code) => setForm((p) => ({ ...p, code }))} />
         )}
 
-        {/* Password — admin only */}
+        {/* Password — hosts only */}
         <AnimatePresence>
-          {!isGuest && (
+          {!isGuest && !awaitingCode && (
             <motion.div
               key="password-field"
               variants={FIELD_VARIANTS}
@@ -326,6 +313,7 @@ export default function AuthPage({ initialEmail }) {
                 onChange={set("password")}
                 required
                 minLength={8}
+                maxLength={200}
                 autoComplete={mode === "signup" ? "new-password" : "current-password"}
               />
               {mode === "signup" ? (
@@ -341,33 +329,6 @@ export default function AuthPage({ initialEmail }) {
                   </Link>
                 </div>
               )}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Invite code — admin signup only */}
-        <AnimatePresence>
-          {!isGuest && mode === "signup" && (
-            <motion.div
-              key="invite-field"
-              variants={FIELD_VARIANTS}
-              initial="hidden"
-              animate="visible"
-              exit="hidden"
-              transition={{ duration: 0.2 }}
-              className="overflow-hidden"
-            >
-              <Field
-                id="invite-code"
-                label="Invite code"
-                icon={<Key className="h-4 w-4" />}
-                type="password"
-                placeholder="Enter your invite code"
-                value={form.inviteCode}
-                onChange={set("inviteCode")}
-                required
-                autoComplete="off"
-              />
             </motion.div>
           )}
         </AnimatePresence>
@@ -391,14 +352,16 @@ export default function AuthPage({ initialEmail }) {
         className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/[0.12] bg-white/[0.04] px-5 py-3 text-sm font-semibold text-white transition-all duration-150 hover:bg-white/[0.08] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
       >
         <GoogleLogo />
-        {!isGuest && mode === "signup" ? "Sign up with Google" : "Continue with Google"}
+        {isSignup ? "Sign up with Google" : "Continue with Google"}
       </button>
 
       {/* Footer hint */}
       <p className="mt-6 text-center text-xs leading-relaxed text-zinc-500">
         {isGuest
           ? "No password needed. Use the Google account or email you registered with."
-          : "Admin accounts require an invite code from your organization."}
+          : isSignup
+          ? "Anyone can create an account. We email a code to check that the address is yours."
+          : "New here? Choose Sign up above, or continue with Google."}
       </p>
     </AuthShell>
   );

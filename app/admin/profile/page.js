@@ -252,20 +252,12 @@ export default function AdminProfilePage() {
     {
       icon: Lock,
       title: "Event isolation",
-      body: "Your events, guests, and photos are scoped solely to this admin account.",
+      body: "Your events, guests, and photos are scoped solely to your account.",
     },
   ];
 
   return (
     <div className="space-y-6">
-
-      {/* ── Page header ── */}
-      <div>
-        <h1 className="text-2xl font-black tracking-tight text-zinc-950">Profile &amp; Account</h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          Update your photo, name, notification preferences, and privacy settings.
-        </p>
-      </div>
 
       {/* ── Edit Profile ── */}
       <Card>

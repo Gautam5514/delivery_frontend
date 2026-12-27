@@ -73,7 +73,7 @@ export default async function ServiceDetailsPage({ params }) {
 
             <div className="grid gap-4 sm:grid-cols-[1fr_0.68fr]">
               <div className="relative min-h-[430px] overflow-hidden rounded-xl bg-zinc-900">
-                <img
+                <img loading="lazy"
                   src={service.image}
                   alt={service.title}
                   className="absolute inset-0 h-full w-full object-cover"
@@ -88,7 +88,7 @@ export default async function ServiceDetailsPage({ params }) {
               </div>
               <div className="grid gap-4">
                 <div className="relative min-h-[205px] overflow-hidden rounded-xl bg-zinc-900">
-                  <img
+                  <img loading="lazy"
                     src={service.accentImage}
                     alt={`${service.title} gallery`}
                     className="absolute inset-0 h-full w-full object-cover"

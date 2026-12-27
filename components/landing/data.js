@@ -31,7 +31,7 @@ export const featureCards = [
     desc: "Each guest sees only their matched photos — clean and secure.",
   },
   {
-    title: "Private Cloud Storage",
+    title: "Cloud Storage",
     desc: "Selfies + albums handled reliably with CDN-fast delivery.",
   },
   {

@@ -107,6 +107,7 @@ export default function HowItWorksSection() {
             <AnimatePresence mode="wait">
               <motion.img
                 key={activeStep}
+                loading="lazy"
                 initial={{ opacity: 0, scale: 1.05 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0 }}

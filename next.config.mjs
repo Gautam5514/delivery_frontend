@@ -2,10 +2,13 @@ import { withSentryConfig } from "@sentry/nextjs";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The development badge would cover the profile picture in the sidebar.
+  devIndicators: { position: "bottom-right" },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
       { protocol: "https", hostname: "res.cloudinary.com" },
+      { protocol: "https", hostname: "lh*.googleusercontent.com" }, // Google profile pictures
       // Cloudflare R2: private bucket, opened with signed links from the backend.
       { protocol: "https", hostname: "2d1d06e2afec79ac21e6ba1756a47330.r2.cloudflarestorage.com", pathname: "/qrscan/**" },
       { protocol: "https", hostname: "images.unsplash.com" },

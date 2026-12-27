@@ -449,7 +449,7 @@ export default function DashboardPage() {
           {
             icon: CreditCard,
             title: "Account scoped",
-            text: "Events, billing, and quota remain isolated to this admin account.",
+            text: "Events, billing, and quota remain isolated to your account.",
           },
         ].map((item) => {
           const Icon = item.icon;

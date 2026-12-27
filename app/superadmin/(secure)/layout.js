@@ -1,14 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { BarChart3, CreditCard, ListChecks, LogOut, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import StorageNotice from "../../../components/ui/StorageNotice";
 import { clearSuperadminSession, getSuperadminUser } from "../../utils/api";
+
+const subscribe = () => () => {};
 
 export default function SuperadminLayout({ children }) {
   const router = useRouter();
   const pathname = usePathname();
+  // The server does not know who is signed in, so the first render shows nothing.
+  const inBrowser = useSyncExternalStore(subscribe, () => true, () => false);
   const [currentUser] = useState(() => getSuperadminUser());
 
   useEffect(() => {
@@ -18,7 +23,7 @@ export default function SuperadminLayout({ children }) {
     }
   }, [currentUser, router]);
 
-  if (!currentUser) return null;
+  if (!inBrowser || !currentUser) return null;
 
   const navItems = [
     { label: "Dashboard", href: "/superadmin/dashboard", icon: BarChart3 },
@@ -97,7 +102,10 @@ export default function SuperadminLayout({ children }) {
             </div>
           </div>
 
-          <div className="p-5 md:p-8">{children}</div>
+          <div className="p-5 md:p-8">
+            <StorageNotice />
+            {children}
+          </div>
         </main>
       </div>
     </div>

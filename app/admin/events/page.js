@@ -16,8 +16,9 @@ export default function EventsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const fetchEvents = useCallback(async () => {
+    // `loading` starts as true, so the spinner shows on the first load only.
+    // Later refreshes keep the current list on screen.
     try {
-      setLoading(true);
       const data = await apiCall("/admin/events");
       if (data.success) {
         setEvents(data.events);

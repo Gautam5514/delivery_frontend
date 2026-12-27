@@ -102,7 +102,10 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
+      {/* Browser extensions such as ColorZilla add attributes to <body> before
+          React loads. This ignores that on <body> only, not on what is inside. */}
       <body
+        suppressHydrationWarning
         className={`${sora.variable} ${jetbrainsMono.variable} antialiased`}
       >
         <script

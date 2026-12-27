@@ -33,7 +33,7 @@ export default function AdminLayout({ children }) {
 
     if (!currentUser || currentUser.role !== "admin") {
       clearAuthSession().catch(() => {});
-      router.replace("/login");
+      router.replace("/login?as=host");
     }
   }, [authChecked, router, currentUser]);
 

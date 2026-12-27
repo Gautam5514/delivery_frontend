@@ -23,7 +23,6 @@ export default function LandingPage() {
       <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
         <div className="absolute -top-[20%] left-1/2 -translate-x-1/2 h-[800px] w-[800px] rounded-full bg-zinc-200/70 blur-[120px]" />
         <div className="absolute top-[60%] right-[-10%] h-[600px] w-[600px] rounded-full bg-zinc-300/60 blur-[120px]" />
-        <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.02]" />
       </div>
 
       <div className="relative z-10 flex flex-col">

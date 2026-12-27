@@ -2,7 +2,6 @@
 
 import { useRef, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import DottedMap from "dotted-map";
 import Image from "next/image";
 
 /**
@@ -27,22 +26,6 @@ export function WorldMap({
 }) {
   const svgRef = useRef(null);
   const [hoveredLocation, setHoveredLocation] = useState(null);
-
-  const map = useMemo(
-    () => new DottedMap({ height: 100, grid: "diagonal" }),
-    []
-  );
-
-  const svgMap = useMemo(
-    () =>
-      map.getSVG({
-        radius: 0.22,
-        color: "#00000040",
-        shape: "circle",
-        backgroundColor: "white",
-      }),
-    [map]
-  );
 
   const projectPoint = (lat, lng) => {
     const x = (lng + 180) * (800 / 360);
@@ -84,15 +67,16 @@ export function WorldMap({
 
   return (
     <div className="relative aspect-[1.6/1] w-full overflow-hidden rounded-2xl bg-white font-sans sm:aspect-[2/1]">
+      {/* Drawn ahead of time with dotted-map (height 100, diagonal grid): working
+          out 8,000 dots in the browser froze phones while the page opened. */}
       <Image
-        src={`data:image/svg+xml;utf8,${encodeURIComponent(svgMap)}`}
+        src="/images/world-dots.svg"
         className="pointer-events-none h-full w-full select-none object-cover [mask-image:linear-gradient(to_bottom,transparent,white_10%,white_90%,transparent)]"
         alt="world map"
         height="495"
         width="1056"
         draggable={false}
         unoptimized
-        priority
       />
       <svg
         ref={svgRef}

@@ -24,6 +24,32 @@ a {
   transition: color 0.2s ease, opacity 0.2s ease, background-color 0.2s ease;
 }
 
+/* Tailwind 4 leaves buttons with the arrow cursor. Everything that can be
+   clicked shows the hand, everything switched off says so. In the base layer, so
+   a cursor-* class on an element still wins. */
+@layer base {
+  a[href],
+  button,
+  select,
+  summary,
+  label:has(input:is([type="file"], [type="checkbox"], [type="radio"])),
+  input:is([type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="submit"], [type="button"]),
+  ::file-selector-button,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="switch"] {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"],
+  label:has(input:disabled) {
+    cursor: not-allowed;
+  }
+}
+
 /* Hide scrollbars on horizontal scroll strips (mobile event chips, card rows) */
 @utility scrollbar-none {
   scrollbar-width: none;
@@ -56,4 +82,41 @@ input:-webkit-autofill:active {
 }
 .marquee:hover .marquee-track {
   animation-play-state: paused;
+}
+
+/* Registration photo wall: photos settle in, then a frame finds one face after
+   another. Each frame is on for a quarter of the cycle. */
+@keyframes wall-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+}
+.wall-in {
+  animation: wall-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes face-found {
+  0% {
+    opacity: 0;
+    scale: 1.45;
+  }
+  6%,
+  21% {
+    opacity: 1;
+    scale: 1;
+  }
+  25%,
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+.face-found {
+  animation: face-found 8s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wall-in,
+  .face-found {
+    animation: none;
+  }
 }

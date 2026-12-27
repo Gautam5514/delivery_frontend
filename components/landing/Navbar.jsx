@@ -130,10 +130,12 @@ export default function Navbar() {
                 <div className="overflow-hidden rounded border border-white/60 bg-white/58 p-2.5 text-zinc-900 shadow-[0_24px_70px_rgba(15,23,42,0.16)] backdrop-blur-2xl">
                   <div className="grid grid-cols-[0.76fr_1.24fr] gap-2.5">
                     <div className="relative overflow-hidden rounded border border-white/50 bg-zinc-950 p-5 text-white shadow-inner">
-                      <img
+                      <Image
                         src="/images/hero_photography.webp"
                         alt="Event photography"
-                        className="absolute inset-0 h-full w-full object-cover opacity-60"
+                        fill
+                        sizes="256px"
+                        className="object-cover opacity-60"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/76 via-black/26 to-black/10" />
                       <div className="relative flex min-h-[230px] flex-col justify-between">
@@ -162,10 +164,12 @@ export default function Navbar() {
                           href={`/services/${service.slug}`}
                           className="group/card relative min-h-[100px] overflow-hidden rounded border border-white/55 bg-white/50 p-3 transition hover:bg-white/72"
                         >
-                          <img
+                          <Image
                             src={service.image}
                             alt={service.title}
-                            className="absolute inset-0 h-full w-full object-cover opacity-54 saturate-125 transition group-hover/card:scale-105 group-hover/card:opacity-68"
+                            fill
+                            sizes="192px"
+                            className="object-cover opacity-54 saturate-125 transition group-hover/card:scale-105 group-hover/card:opacity-68"
                           />
                           <span className="absolute inset-0 bg-gradient-to-t from-white/96 via-white/72 to-white/18" />
                           <span className="relative flex h-full min-w-0 flex-col justify-end">

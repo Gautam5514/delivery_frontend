@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Avatar from "@/components/ui/Avatar";
 import Link from "next/link";
 import {
   BarChart2,
@@ -39,9 +40,9 @@ export default function Sidebar({
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   const remainingUploads = billingStatus?.usage?.remainingUploads;
-  const totalUploads = billingStatus?.usage?.totalLimit;
+  const totalUploads = billingStatus?.subscription?.uploadLimit;
   const usedUploads = typeof totalUploads === "number" && typeof remainingUploads === "number" ? totalUploads - remainingUploads : 0;
-  const progressPercent = totalUploads ? Math.max(5, Math.min(100, (usedUploads / totalUploads) * 100)) : 0;
+  const progressPercent = totalUploads && usedUploads > 0 ? Math.max(5, Math.min(100, (usedUploads / totalUploads) * 100)) : 0;
 
   return (
     <aside
@@ -174,7 +175,7 @@ export default function Sidebar({
 
           {/* Premium Quota Progress Card */}
           {!isCollapsed && billingStatus && billingStatus.subscription && (
-            <div className="mt-8 rounded-2xl border border-zinc-200/50 bg-zinc-50/50 p-4 shadow-[inset_0_1px_2px_rgba(0,0,0,0.01)] ring-1 ring-black/[0.02]">
+            <div className="-mx-4 mt-8 border-y border-zinc-200/70 bg-zinc-50/50 px-8 py-4">
               <div className="flex items-center justify-between mb-2.5">
                 <span className="text-[10px] font-black uppercase tracking-wider text-zinc-400">
                   Active Plan
@@ -215,30 +216,20 @@ export default function Sidebar({
 
         {/* ── Profile strip ── */}
         <div
-          className={`border-t border-zinc-200/70 pt-4 transition-all duration-300 ${
-            isCollapsed ? "flex justify-center" : ""
+          className={`border-y border-zinc-200/70 transition-all duration-300 ${
+            isCollapsed ? "-mx-3" : "-mx-4"
           }`}
         >
           <Link
             href="/admin/profile"
             onClick={onClose}
-            className={`flex items-center bg-zinc-900 text-white shadow-lg shadow-zinc-900/10 transition-all duration-300 hover:bg-black ${
-              isCollapsed ? "h-12 w-12 justify-center" : "w-full gap-3 px-4 py-3"
+            className={`flex w-full items-center py-3 text-zinc-900 transition-all duration-300 hover:bg-zinc-100/90 ${
+              isCollapsed ? "justify-center" : "gap-3 px-8"
             }`}
             title={isCollapsed ? displayName : undefined}
           >
-            <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/15 text-sm font-black">
-              {currentUser?.profileImageUrl ? (
-                <Image
-                  src={currentUser.profileImageUrl}
-                  alt={displayName}
-                  fill
-                  sizes="40px"
-                  className="object-cover"
-                />
-              ) : (
-                initials
-              )}
+            <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-900 text-sm font-black text-white">
+              <Avatar src={currentUser?.profileImageUrl} alt={displayName} sizes="40px" fallback={initials} />
             </span>
             <span
               className={`min-w-0 transition-all duration-200 ${
@@ -250,7 +241,7 @@ export default function Sidebar({
               <span className="block truncate text-sm font-black">
                 {displayName}
               </span>
-              <span className="block truncate text-xs font-medium text-white/55">
+              <span className="block truncate text-xs font-medium text-zinc-500">
                 {currentUser?.email}
               </span>
             </span>

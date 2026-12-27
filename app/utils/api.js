@@ -94,9 +94,11 @@ const parseResponse = async (response) => {
         .then(() => window.dispatchEvent(new Event("admin-profile-updated")))
         .catch(() => {});
     }
-    throw new Error(
+    const error = new Error(
       data?.error || text || `Request failed with status ${response.status}`
     );
+    error.status = response.status;
+    throw error;
   }
   return data;
 };

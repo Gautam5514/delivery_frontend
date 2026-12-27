@@ -59,7 +59,7 @@ export default function ForgotPassword() {
   return (
     <AuthShell>
       <Link
-        href="/login"
+        href="/login?as=host"
         className="mb-8 inline-flex items-center gap-2 text-sm text-zinc-400 transition-colors hover:text-white"
       >
         <ArrowLeft className="h-4 w-4" />
@@ -73,7 +73,7 @@ export default function ForgotPassword() {
         {codeMessage ? "Choose a new password" : "Forgot your password?"}
       </h1>
       <p className="mb-6 mt-1.5 text-sm leading-relaxed text-zinc-400" aria-live="polite">
-        {codeMessage || "Enter your organiser email and we will send you a 6-digit code."}
+        {codeMessage || "Enter the email you signed up with and we will send you a 6-digit code."}
       </p>
 
       <form

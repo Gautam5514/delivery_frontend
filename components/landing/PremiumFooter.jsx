@@ -1,6 +1,6 @@
 "use client";
 
-import { Facebook, Instagram, Linkedin, Twitter, Mail, MapPin, Globe, QrCode } from "lucide-react";
+import { Facebook, Instagram, Linkedin, Twitter, Mail, MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -13,34 +13,6 @@ export default function Footer() {
       />
 
       <div className="relative z-10 mx-auto max-w-7xl px-6 lg:px-8">
-        <div className="mb-16 rounded-xl border border-zinc-200 bg-zinc-50 px-6 py-12 text-center  sm:px-12 sm:py-16">
-          <h2 className="mb-4 text-3xl font-extrabold tracking-tight text-zinc-900 sm:text-4xl">
-            Ready to capture every moment?
-          </h2>
-          <p className="mx-auto mb-3 max-w-2xl text-lg text-zinc-600">
-            Join thousands of users who trust FaceDeliver to sort, share, and secure memories in original quality.
-          </p>
-          <p className="mx-auto mb-8 max-w-2xl text-sm font-semibold uppercase tracking-[0.16em] text-zinc-500">
-            No app to download · Works in any browser
-          </p>
-          <div className="flex flex-col justify-center gap-4 sm:flex-row">
-            <Link
-              href="/register"
-              className="flex items-center justify-center gap-3 rounded-full bg-zinc-900 px-6 py-3.5 font-bold text-white transition hover:bg-black"
-            >
-              <Globe size={20} />
-              <span>Share Photos Free</span>
-            </Link>
-            <Link
-              href="/how-it-works"
-              className="flex items-center justify-center gap-3 rounded-full border border-zinc-300 bg-white px-6 py-3.5 font-bold text-zinc-900 transition hover:bg-zinc-100"
-            >
-              <QrCode size={20} />
-              <span>See How It Works</span>
-            </Link>
-          </div>
-        </div>
-
         <div className="grid grid-cols-1 gap-12 border-b border-zinc-200 pb-12 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-4">
             <div className="mb-6 flex items-center gap-2">
@@ -82,7 +54,7 @@ export default function Footer() {
               <FooterLink href="/privacy">Privacy Policy</FooterLink>
               <FooterLink href="/blog">Blog</FooterLink>
               <FooterLink href="/contact">Contact</FooterLink>
-              <FooterLink href="/login">Admin Login</FooterLink>
+              <FooterLink href="/login">Login</FooterLink>
             </ul>
           </div>
 
@@ -99,7 +71,7 @@ export default function Footer() {
               </li>
               <li className="flex items-center gap-3 text-zinc-600">
                 <Mail className="h-5 w-5 shrink-0 text-zinc-500" />
-                <span className="cursor-pointer transition-colors hover:text-zinc-900">support@facedeliver.shop</span>
+                <a href="mailto:support@facedeliver.shop" className="transition-colors hover:text-zinc-900">support@facedeliver.shop</a>
               </li>
             </ul>
           </div>

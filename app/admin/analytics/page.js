@@ -247,7 +247,7 @@ export default function AnalyticsPage() {
           title="Key metrics overview"
         />
         <div className="mt-6 grid gap-4 md:grid-cols-3">
-          <div className="rounded-3xl bg-zinc-950 p-5 text-white">
+          <div className="rounded-2xl bg-zinc-950 p-5 text-white">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/50">
               Face Match Rate
             </p>
@@ -256,17 +256,9 @@ export default function AnalyticsPage() {
               {fmt(stats?.totalMatches)} matches from{" "}
               {fmt(stats?.totalPhotos)} photos
             </p>
-            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${matchRate}%` }}
-                transition={{ duration: 0.7, ease: "easeOut" }}
-                className="h-full rounded-full bg-white"
-              />
-            </div>
           </div>
 
-          <div className="rounded-3xl border border-zinc-200 bg-zinc-50 p-5">
+          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-5">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-zinc-400">
               Avg Guests / Event
             </p>
@@ -278,7 +270,7 @@ export default function AnalyticsPage() {
             </p>
           </div>
 
-          <div className="rounded-3xl border border-zinc-200 bg-zinc-50 p-5">
+          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-5">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-zinc-400">
               Avg Photos / Event
             </p>

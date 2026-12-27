@@ -23,6 +23,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { apiCall, authFetch, getAuthUser, clearAuthSession } from "../utils/api";
 import Image from "next/image";
+import Avatar from "@/components/ui/Avatar";
 import { useToast } from "@/components/ui/ToastProvider";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -130,6 +131,9 @@ function PhotoCard({ photo, eventName, globalIdx, onOpen, onDownload }) {
       transition={{ duration: 0.3 }}
       className="group relative w-full cursor-zoom-in overflow-hidden rounded-2xl bg-zinc-100 shadow-sm ring-1 ring-zinc-200/80 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:ring-zinc-300"
       onClick={() => onOpen(globalIdx)}
+      // Small WebP previews are not for saving; the opened photo is.
+      onContextMenu={(e) => e.preventDefault()}
+      style={{ WebkitTouchCallout: "none" }}
     >
       <div
         className="relative w-full"
@@ -170,7 +174,7 @@ export default function GalleryPage() {
   // ── Data ──────────────────────────────────────────────────────────────────
   const [eventGroups,  setEventGroups]  = useState([]);
   const [guestName,    setGuestName]    = useState("");
-  const [selfieUrl,    setSelfieUrl]    = useState(null);
+  const [avatarUrl,    setAvatarUrl]    = useState(null);
   const [totalPhotos,  setTotalPhotos]  = useState(0);
   const [loading,      setLoading]      = useState(true);
   const [loadingStep,  setLoadingStep]  = useState(0);
@@ -221,7 +225,7 @@ export default function GalleryPage() {
       try {
         const data = await apiCall("/guests/matches/me");
         setGuestName(data.guestName || "Guest");
-        setSelfieUrl(data.selfieUrl || null);
+        setAvatarUrl(getAuthUser()?.profileImageUrl || data.selfieUrl || null);
         setTotalPhotos(data.totalPhotos || 0);
         setEventGroups(data.events || []);
       } catch (err) {
@@ -273,10 +277,12 @@ export default function GalleryPage() {
     try {
       const data = await apiCall(`/guests/photos/${photoId}/download`, { method: "POST" });
       if (!data?.url) throw new Error("No download URL");
-      const resp = await fetch(data.url);
+      // Not from the cache: the copy shown on the page was loaded without CORS.
+      const resp = await fetch(data.url, { cache: "no-store" });
       if (!resp.ok) throw new Error("Fetch failed");
       const blob = await resp.blob();
-      triggerDownload(URL.createObjectURL(blob), name || "photo.jpg");
+      const file = (name || "photo.jpg").replace(/\.\w+$/, blob.type === "image/png" ? ".png" : ".jpg");
+      triggerDownload(URL.createObjectURL(blob), file);
       toast.success("Download started.");
     } catch (e) {
       toast.error(e.message || "Download failed.");
@@ -378,21 +384,18 @@ export default function GalleryPage() {
       {/* Brand / user */}
       <div className="border-b border-zinc-100 px-4 pb-4 pt-5">
         <div className="flex items-center gap-3">
-          {/* Profile photo — selfie uploaded at registration, falls back to letter */}
+          {/* Google picture, else the selfie from registration, else a letter */}
           <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full ring-2 ring-zinc-200 shadow-sm">
-            {selfieUrl ? (
-              <Image
-                src={selfieUrl}
-                alt={guestName}
-                fill
-                className="object-cover"
-                sizes="40px"
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center bg-zinc-900 text-sm font-bold text-white">
+            <Avatar
+              src={avatarUrl}
+              alt={guestName}
+              sizes="40px"
+              fallback={
+                <div className="flex h-full w-full items-center justify-center bg-zinc-900 text-sm font-bold text-white">
                 {guestName.charAt(0).toUpperCase() || "G"}
               </div>
-            )}
+              }
+            />
           </div>
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-zinc-900">{guestName || "Guest"}</p>
@@ -967,13 +970,14 @@ export default function GalleryPage() {
               className="relative h-[78svh] w-[94vw] max-w-6xl sm:h-[84vh] sm:w-[88vw]"
               onClick={(e) => e.stopPropagation()}
             >
-              <Image
+              {/* The stored JPEG itself: full quality, and "Save image" on a phone
+                  gives a JPEG, where next/image would give WebP. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
                 src={flatVisible[lightboxIdx].url}
                 alt="Full view"
-                fill
-                className="object-contain"
-                quality={100}
-                priority
+                decoding="async"
+                className="h-full w-full object-contain"
               />
             </motion.div>
 

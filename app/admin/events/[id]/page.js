@@ -3,15 +3,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
-    Upload, CheckCircle, Loader2, Sparkles, X,
+    CheckCircle, Loader2, X,
     ArrowLeft, Copy, Globe2, Users,
-    Download, Image as ImageIcon, ShieldCheck, CreditCard,
-    RefreshCw, Paintbrush, Trash2, AlertTriangle, Zap,
+    Download, Image as ImageIcon, CreditCard,
+    Paintbrush, ShieldCheck, Trash2, AlertTriangle, Zap,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { apiCall } from "@/app/utils/api";
 import Link from "next/link";
 import CustomQRCode from "@/components/ui/CustomQRCode";
+import DeliveryStats from "@/components/admin/DeliveryStats";
+import ProcessingCard from "@/components/events/ProcessingCard";
+import UploadZone, { MAX_PHOTOS } from "@/components/events/UploadZone";
 import { useToast } from "@/components/ui/ToastProvider";
 
 const getDisplayWebsite = (value) =>
@@ -41,24 +44,16 @@ export default function EventDetailsPage() {
     // Upload state
     const [photos, setPhotos] = useState([]);
     const [previews, setPreviews] = useState([]);
-    const [processing, setProcessing] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
-    const [uploadPhase, setUploadPhase] = useState("idle"); // "idle" | "compressing" | "uploading"
+    const [uploadPhase, setUploadPhase] = useState("idle"); // "idle" | "compressing" | "uploading" | "done"
     const [uploadPhaseDetail, setUploadPhaseDetail] = useState("");
-    const [isDragging, setIsDragging] = useState(false);
     const [status, setStatus] = useState({ type: "", message: "" });
-    const fileInputRef = useRef(null);
     const abortControllerRef = useRef(null);
 
     // Stats
-    const [downloadStats, setDownloadStats] = useState({
-        todayDownloads: 0,
-        allTimeDownloads: 0,
-        totalPhotos: 0,
-        downloadedPhotos: 0,
-        uniqueGuestsDownloaded: 0,
-        downloadCoveragePercent: 0,
-    });
+    // Raised to ask the Delivery Stats card for a background refresh.
+    const [statsSignal, setStatsSignal] = useState(0);
+    const refreshStats = useCallback(() => setStatsSignal((n) => n + 1), []);
     const [billing, setBilling] = useState({ subscription: null, usage: null });
     const [retryingMatch, setRetryingMatch] = useState(false);
     const [isQrBrandingOpen, setIsQrBrandingOpen] = useState(false);
@@ -67,39 +62,17 @@ export default function EventDetailsPage() {
     const [qrLogoSrc,       setQrLogoSrc]       = useState(null);
     const [qrLogoDragging,  setQrLogoDragging]  = useState(false);
     const logoInputRef = useRef(null);
-    const [statsLoading, setStatsLoading] = useState(false);
 
-    const fetchDownloadStats = useCallback(async (code) => {
-        if (!code) return;
-        setStatsLoading(true);
+    // `quiet` refreshes the page as it stands, without the loading screen.
+    const fetchEventData = useCallback(async ({ quiet = false } = {}) => {
         try {
-            const data = await apiCall(`/admin/download-stats?eventId=${encodeURIComponent(code)}`);
-            setDownloadStats({
-                todayDownloads:          data.todayDownloads          ?? 0,
-                allTimeDownloads:        data.allTimeDownloads        ?? 0,
-                totalPhotos:             data.totalPhotos             ?? 0,
-                downloadedPhotos:        data.downloadedPhotos        ?? 0,
-                uniqueGuestsDownloaded:  data.uniqueGuestsDownloaded  ?? 0,
-                downloadCoveragePercent: data.downloadCoveragePercent ?? 0,
-            });
-        } catch (err) {
-            console.error("Download stats fetch failed:", err);
-            toast.warning("Delivery stats could not be refreshed.");
-        } finally {
-            setStatsLoading(false);
-        }
-    }, [toast]);
-
-    const fetchEventData = useCallback(async () => {
-        try {
-            setLoading(true);
+            if (!quiet) setLoading(true);
             const [data, billingData] = await Promise.all([
                 apiCall(`/admin/events/${params.id}`),
                 apiCall("/billing/status"),
             ]);
             if (data.success) {
                 setEvent(data.event);
-                fetchDownloadStats(data.event.code);
             } else {
                 router.push("/admin/events");
             }
@@ -109,30 +82,21 @@ export default function EventDetailsPage() {
             });
         } catch (err) {
             console.error(err);
+            if (quiet) return;
             toast.error("Event details could not be loaded.");
             router.push("/admin/events");
         } finally {
             setLoading(false);
         }
-    }, [params.id, router, toast, fetchDownloadStats]);
+    }, [params.id, router, toast]);
 
     useEffect(() => {
         fetchEventData();
     }, [fetchEventData]);
 
-    useEffect(() => {
-        if (!event?.code) return;
-        const id = setInterval(() => {
-            if (document.visibilityState === "visible") {
-                fetchDownloadStats(event.code);
-            }
-        }, 30_000);
-        return () => clearInterval(id);
-    }, [event?.code, fetchDownloadStats]);
-
     // Silent background refresh — no loading spinner, no redirect on error.
-    // Runs every 10 s while photos are still in the processing queue so the
-    // "X photos still being processed" banner disappears automatically once
+    // Runs every 5 s while photos are still in the processing queue so the
+    // progress card moves on and disappears automatically once
     // the job runner finishes, and stats/match count stay up-to-date.
     const refreshEventSilently = useCallback(async () => {
         try {
@@ -141,18 +105,18 @@ export default function EventDetailsPage() {
             setEvent(data.event);
             if (data.event.pendingProcessing === 0) {
                 // Processing just finished — refresh stats so match count updates
-                fetchDownloadStats(data.event.code);
+                refreshStats();
             }
         } catch {
             // Swallow — this is a background poll, not a user-triggered action
         }
-    }, [params.id, fetchDownloadStats]);
+    }, [params.id, refreshStats]);
 
     useEffect(() => {
         if (!event?.pendingProcessing || event.pendingProcessing === 0) return;
         const id = setInterval(() => {
             if (document.visibilityState === "visible") refreshEventSilently();
-        }, 10_000);
+        }, 5_000);
         return () => clearInterval(id);
     }, [event?.pendingProcessing, refreshEventSilently]);
 
@@ -164,9 +128,10 @@ export default function EventDetailsPage() {
     // createImageBitmap works directly from a File object — no URL, no
     // cross-origin check, no tainted-canvas risk.
     const compressImage = async (file) => {
+        let bitmap;
         try {
-            const bitmap = await createImageBitmap(file);
-            const MAX_DIM = 1600;
+            bitmap = await createImageBitmap(file);
+            const MAX_DIM = 2560; // people at the back of a group need the detail
             const scale = Math.min(1, MAX_DIM / Math.max(bitmap.width, bitmap.height));
             const w = Math.round(bitmap.width * scale);
             const h = Math.round(bitmap.height * scale);
@@ -174,16 +139,19 @@ export default function EventDetailsPage() {
             canvas.width = w;
             canvas.height = h;
             canvas.getContext("2d").drawImage(bitmap, 0, 0, w, h);
-            bitmap.close();
-            return await new Promise((resolve) =>
+            const result = await new Promise((resolve) =>
                 canvas.toBlob(
                     (blob) => resolve(blob ? new File([blob], file.name, { type: "image/jpeg" }) : file),
                     "image/jpeg",
                     0.85
                 )
             );
+            canvas.width = canvas.height = 0; // iOS frees canvas memory late otherwise
+            return result;
         } catch {
             return file;
+        } finally {
+            bitmap?.close();
         }
     };
 
@@ -211,24 +179,18 @@ export default function EventDetailsPage() {
 
         setPhotos(prev => {
             const combined = [...prev, ...valid];
-            if (combined.length > 300) {
-                const dropped = combined.length - 300;
-                toast.warning(`Selection capped at 300 photos. ${dropped} file${dropped > 1 ? "s" : ""} not added.`);
+            if (combined.length > MAX_PHOTOS) {
+                const dropped = combined.length - MAX_PHOTOS;
+                toast.warning(`Selection capped at ${MAX_PHOTOS} photos. ${dropped} file${dropped > 1 ? "s" : ""} not added.`);
             }
-            return combined.slice(0, 300);
+            return combined.slice(0, MAX_PHOTOS);
         });
         setPreviews(prev => {
-            const newUrls = valid.slice(0, 300 - prev.length).map(f => URL.createObjectURL(f));
+            const newUrls = valid.slice(0, MAX_PHOTOS - prev.length).map(f => URL.createObjectURL(f));
             return [...prev, ...newUrls];
         });
         setStatus({ type: "", message: "" });
     }, [toast]);
-
-    const handleFileChange = (e) => {
-        validateAndAddFiles(e.target.files);
-        // Reset so re-selecting the same file fires onChange again
-        e.target.value = "";
-    };
 
     const removePhoto = (idx) => {
         URL.revokeObjectURL(previews[idx]);
@@ -240,32 +202,11 @@ export default function EventDetailsPage() {
         previews.forEach(url => URL.revokeObjectURL(url));
         setPhotos([]);
         setPreviews([]);
-        if (fileInputRef.current) fileInputRef.current.value = "";
-    };
-
-    // ── Drag-and-drop ─────────────────────────────────────────────────────────
-    const handleDragOver = (e) => {
-        e.preventDefault();
-        if (!processing) setIsDragging(true);
-    };
-
-    const handleDragLeave = (e) => {
-        e.preventDefault();
-        // Only clear when the cursor actually leaves the drop zone, not a child
-        if (!e.currentTarget.contains(e.relatedTarget)) setIsDragging(false);
-    };
-
-    const handleDrop = (e) => {
-        e.preventDefault();
-        setIsDragging(false);
-        if (processing) return;
-        validateAndAddFiles(e.dataTransfer.files);
     };
 
     // ── Re-trigger matching manually ──────────────────────────────────────────
     // Useful when photos processed successfully but matching was never run,
     // or when a new guest registers after photos were already matched.
-    // resetProcessed=true (handled server-side) re-evaluates all photos.
     const retryMatching = async () => {
         if (!event || retryingMatch) return;
         setRetryingMatch(true);
@@ -274,21 +215,12 @@ export default function EventDetailsPage() {
                 method: "POST",
                 body: JSON.stringify({ eventId: event.code }),
             });
-            if (result.skipped) {
-                toast.warning(
-                    result.reason === "photos_still_processing"
-                        ? "Photos are still being processed. Matching will run automatically when done."
-                        : "Matching is already running — please wait."
-                );
-            } else {
-                toast.success(
-                    `Matching complete. ${result.matchCount} match${result.matchCount === 1 ? "" : "es"} found across ${result.notifiedGuests} guest${result.notifiedGuests === 1 ? "" : "s"}.`
-                );
-                fetchDownloadStats(event.code);
-                refreshEventSilently();
-            }
+            toast.success(result.message);
+            refreshStats();
+            refreshEventSilently();
         } catch (err) {
-            toast.error(err.message || "Matching failed. Please try again.");
+            if (err.status === 409) toast.warning(err.message); // already running
+            else toast.error(err.message || "Matching failed. Please try again.");
         } finally {
             setRetryingMatch(false);
         }
@@ -330,9 +262,10 @@ export default function EventDetailsPage() {
 
     // ── Main upload handler ───────────────────────────────────────────────────
     // Two phases:
-    //   1. Compress — resize each photo to 1600 px max (8 at a time, 0–30%)
-    //   2. Upload   — send in 30-photo batches so progress stays smooth and a
-    //                 single bad batch never kills the whole session (30–100%)
+    //   1. Compress — resize each photo to 2560 px max (3 at a time, 0–30%)
+    //   2. Upload   — send in batches so progress stays smooth (30–100%). If one
+    //                 fails, photos already accepted leave the selection, so
+    //                 pressing Upload again sends only the rest.
     const handleUpload = async () => {
         if (!photos.length || !event) return;
 
@@ -340,13 +273,13 @@ export default function EventDetailsPage() {
         abortControllerRef.current = controller;
         const { signal } = controller;
 
-        setProcessing(true);
         setUploadProgress(0);
+        let totalUploaded = 0;
 
         try {
             // ── Phase 1: Compress ──────────────────────────────────────────
             setUploadPhase("compressing");
-            const COMPRESS_CONCURRENCY = 8;
+            const COMPRESS_CONCURRENCY = 3; // each photo needs about 70 MB while it is resized
             const total = photos.length;
             const compressed = new Array(total);
 
@@ -356,20 +289,17 @@ export default function EventDetailsPage() {
                 const done  = await Promise.all(slice.map(compressImage));
                 done.forEach((f, j) => { compressed[i + j] = f; });
                 const doneSoFar = Math.min(i + COMPRESS_CONCURRENCY, total);
-                setUploadPhaseDetail(`${doneSoFar} / ${total}`);
+                setUploadPhaseDetail(`${doneSoFar} of ${total}`);
                 setUploadProgress(Math.round((doneSoFar / total) * 30));
             }
 
             // ── Phase 2: Batch upload ──────────────────────────────────────
             setUploadPhase("uploading");
-            const BATCH_SIZE = 30;
+            const BATCH_SIZE = 12; // larger photos, so fewer per request
             const batches = [];
             for (let i = 0; i < compressed.length; i += BATCH_SIZE) {
                 batches.push(compressed.slice(i, i + BATCH_SIZE));
             }
-
-            let totalUploaded = 0;
-            let lastResult    = null;
 
             for (let bi = 0; bi < batches.length; bi++) {
                 if (signal.aborted) throw new Error("Upload cancelled");
@@ -377,20 +307,17 @@ export default function EventDetailsPage() {
                 const batch      = batches[bi];
                 const batchStart = 30 + Math.round((bi       / batches.length) * 70);
                 const batchEnd   = 30 + Math.round(((bi + 1) / batches.length) * 70);
-                const batchLabel = batches.length > 1 ? `Batch ${bi + 1}/${batches.length}` : "";
+                setUploadPhaseDetail(totalUploaded ? `${totalUploaded} of ${total} sent` : `${total} photo${total === 1 ? "" : "s"}`);
 
                 const formData = new FormData();
                 batch.forEach(photo => formData.append("photos", photo));
                 formData.append("eventId", event.code);
 
-                lastResult = await uploadWithProgress(
+                await uploadWithProgress(
                     formData,
                     (xhrPct) => {
                         const pct = batchStart + Math.round(xhrPct * (batchEnd - batchStart) / 100);
                         setUploadProgress(pct);
-                        setUploadPhaseDetail(
-                            batchLabel ? `${batchLabel} · ${xhrPct}%` : `${xhrPct}%`
-                        );
                     },
                     signal,
                 );
@@ -399,24 +326,35 @@ export default function EventDetailsPage() {
             }
 
             setUploadProgress(100);
-            const msg = lastResult?.message
-                || `${totalUploaded} photo${totalUploaded === 1 ? "" : "s"} uploaded. Face detection running in the background.`;
+            setUploadPhase("done");
+            setUploadPhaseDetail("");
+            await new Promise((resolve) => setTimeout(resolve, 1600)); // let the water reach the top
+            const msg = `${totalUploaded} photo${totalUploaded === 1 ? "" : "s"} uploaded. We are finding faces now and will email guests when their photos are ready.`;
             setStatus({ type: "success", message: msg });
             toast.success(msg);
 
             clearSelection();
-            fetchDownloadStats(event.code);
-            fetchEventData();
+            refreshStats();
+            fetchEventData({ quiet: true });
         } catch (err) {
+            const sent = totalUploaded
+                ? ` ${totalUploaded} of ${photos.length} photos were uploaded. Press Upload to send the rest.`
+                : "";
+            if (totalUploaded) {
+                previews.slice(0, totalUploaded).forEach((url) => URL.revokeObjectURL(url));
+                setPhotos((prev) => prev.slice(totalUploaded));
+                setPreviews((prev) => prev.slice(totalUploaded));
+                fetchEventData({ quiet: true });
+            }
             if (err.message === "Upload cancelled") {
-                toast.info("Upload cancelled.");
+                toast.info(`Upload cancelled.${sent}`);
                 setStatus({ type: "", message: "" });
             } else {
-                setStatus({ type: "error", message: err.message || "Upload failed" });
-                toast.error(err.message || "Upload failed");
+                const problem = `${err.message || "Upload failed."}${sent}`;
+                setStatus({ type: "error", message: problem });
+                toast.error(problem);
             }
         } finally {
-            setProcessing(false);
             setUploadPhase("idle");
             setUploadProgress(0);
             setUploadPhaseDetail("");
@@ -597,14 +535,10 @@ export default function EventDetailsPage() {
                         <StatCard icon={CheckCircle} label="Total Matches" value={event.matchCount  || 0}     accent="bg-zinc-100 text-zinc-700" />
                     </div>
 
-                    {event.pendingProcessing > 0 && (
-                        <div className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-600">
-                            <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />
-                            <span>
-                                {event.pendingProcessing} photo{event.pendingProcessing === 1 ? "" : "s"} still being processed in the background. Matches and guest emails will arrive automatically when done.
-                            </span>
-                        </div>
-                    )}
+                    <ProcessingCard
+                        waiting={event.pendingProcessing || 0}
+                        total={(event.photoCount || 0) - (event.failedPhotos || 0)}
+                    />
 
                     {event.failedPhotos > 0 && (
                         <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -688,148 +622,18 @@ export default function EventDetailsPage() {
                             </div>
                         )}
 
-                        <input ref={fileInputRef} type="file" multiple accept="image/*" className="hidden" onChange={handleFileChange} />
-
-                        {/* CSS keyframe for water wave — scoped to this component */}
-                        <style>{`
-                            @keyframes gopo-wave {
-                                0%   { transform: translateX(0); }
-                                100% { transform: translateX(-50%); }
-                            }
-                        `}</style>
-
-                        {/* ── Drop zone ── */}
-                        <div
-                            onClick={() => !processing && fileInputRef.current?.click()}
-                            onDragOver={handleDragOver}
-                            onDragLeave={handleDragLeave}
-                            onDrop={handleDrop}
-                            className={`relative min-h-[300px] overflow-hidden rounded-2xl border-2 border-dashed p-4 transition ${
-                                processing
-                                    ? "border-zinc-200 bg-zinc-50 cursor-default"
-                                    : isDragging
-                                    ? "border-zinc-700 bg-zinc-100 cursor-copy"
-                                    : photos.length
-                                    ? "border-zinc-300 bg-zinc-50 cursor-pointer"
-                                    : "border-zinc-300 bg-zinc-50 hover:border-zinc-400 cursor-pointer"
-                            }`}
-                        >
-                            {processing ? (
-                                /* ── WATER FILL ANIMATION ── */
-                                <>
-                                    <div
-                                        className="absolute inset-x-0 bottom-0 pointer-events-none transition-all duration-500 ease-out"
-                                        style={{ height: `${uploadProgress > 0 ? Math.max(uploadProgress, 5) : 0}%` }}
-                                    >
-                                        <div
-                                            className="absolute top-0 left-0 h-14 w-[200%]"
-                                            style={{ animation: "gopo-wave 2.4s linear infinite" }}
-                                        >
-                                            {[0, 1].map((i) => (
-                                                <svg key={i} viewBox="0 0 600 56" className="h-14 w-1/2 float-left" preserveAspectRatio="none">
-                                                    <path d="M0,28 C75,4 150,52 225,28 C300,4 375,52 450,28 C525,4 600,52 600,28 L600,56 L0,56 Z" fill="rgba(24,24,27,0.13)" />
-                                                    <path d="M0,40 C100,18 200,50 300,40 C400,18 500,50 600,40 L600,56 L0,56 Z" fill="rgba(24,24,27,0.07)" />
-                                                </svg>
-                                            ))}
-                                        </div>
-                                        <div className="absolute top-12 inset-x-0 bottom-0" style={{ background: "rgba(24,24,27,0.08)" }} />
-                                    </div>
-
-                                    <div className="absolute inset-0 flex flex-col items-center justify-center z-10 text-center px-6">
-                                        <p className="text-6xl font-bold tabular-nums tracking-tight text-zinc-900 leading-none">
-                                            {Math.round(uploadProgress)}%
-                                        </p>
-                                        <p className="mt-3 text-sm font-semibold text-zinc-700">
-                                            {uploadPhase === "compressing" ? "Compressing photos" : "Uploading to server"}
-                                        </p>
-                                        <p className="mt-1 text-xs text-zinc-500">{uploadPhaseDetail}</p>
-                                        <button
-                                            type="button"
-                                            onClick={(e) => { e.stopPropagation(); cancelUpload(); }}
-                                            className="mt-5 inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 bg-white/80 px-4 py-2 text-xs font-semibold text-zinc-700 shadow-sm transition hover:bg-white hover:border-zinc-400"
-                                        >
-                                            <X className="h-3.5 w-3.5" />
-                                            Cancel upload
-                                        </button>
-                                    </div>
-                                </>
-                            ) : !photos.length ? (
-                                /* ── EMPTY STATE ── */
-                                <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4">
-                                    <div className={`mb-4 rounded-2xl p-4 transition ${isDragging ? "bg-zinc-200" : "bg-zinc-100"}`}>
-                                        <Upload className="h-8 w-8 text-zinc-700" />
-                                    </div>
-                                    <p className="text-lg font-semibold">
-                                        {isDragging ? "Drop photos to add them" : "Drop event photos here"}
-                                    </p>
-                                    <p className="mt-1 text-sm text-zinc-900/60">or click to browse files</p>
-                                    <p className="mt-2 text-xs text-zinc-400">JPEG · PNG · HEIC · max 20 MB each · up to 300 photos</p>
-                                </div>
-                            ) : (
-                                /* ── PHOTO GRID ── */
-                                <>
-                                    <div className="overflow-y-auto" style={{ maxHeight: 320 }}>
-                                        <div className="grid gap-1.5 grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10">
-                                            {previews.map((src, idx) => (
-                                                <div key={idx} className="group relative aspect-square overflow-hidden rounded-lg border border-zinc-200">
-                                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                    <img src={src} alt="preview" className="h-full w-full object-cover" />
-                                                    {/* Remove button — visible on hover */}
-                                                    <button
-                                                        type="button"
-                                                        onClick={(e) => { e.stopPropagation(); removePhoto(idx); }}
-                                                        className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition group-hover:bg-black/40 group-hover:opacity-100"
-                                                        title="Remove photo"
-                                                    >
-                                                        <div className="rounded-full bg-white/90 p-1 shadow">
-                                                            <X className="h-3 w-3 text-zinc-800" />
-                                                        </div>
-                                                    </button>
-                                                </div>
-                                            ))}
-
-                                            {/* "Add more" tile — always visible when photos are selected */}
-                                            {photos.length < 300 && (
-                                                <div
-                                                    onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}
-                                                    className="aspect-square flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-zinc-300 text-zinc-400 hover:border-zinc-500 hover:text-zinc-600 cursor-pointer transition"
-                                                    title="Add more photos"
-                                                >
-                                                    <Upload className="h-4 w-4" />
-                                                    <span className="mt-1 text-[10px] font-medium">Add more</span>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-                                        <div className="flex items-center gap-2">
-                                            <span className="rounded-lg bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-700">
-                                                {photos.length} photo{photos.length !== 1 ? "s" : ""} selected
-                                            </span>
-                                            <button
-                                                type="button"
-                                                onClick={(e) => { e.stopPropagation(); clearSelection(); }}
-                                                className="rounded-lg p-2 text-zinc-900/60 hover:bg-zinc-200 hover:text-zinc-700"
-                                                title="Clear all"
-                                            >
-                                                <X className="h-4 w-4" />
-                                            </button>
-                                        </div>
-
-                                        <button
-                                            type="button"
-                                            onClick={(e) => { e.stopPropagation(); handleUpload(); }}
-                                            disabled={!billing.subscription || quotaInsufficient}
-                                            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
-                                        >
-                                            <Sparkles className="h-4 w-4" />
-                                            Upload &amp; Match
-                                        </button>
-                                    </div>
-                                </>
-                            )}
-                        </div>
+                        <UploadZone
+                            previews={previews}
+                            progress={uploadProgress}
+                            phase={uploadPhase}
+                            detail={uploadPhaseDetail}
+                            canUpload={Boolean(billing.subscription) && !quotaInsufficient}
+                            onFiles={validateAndAddFiles}
+                            onRemove={removePhoto}
+                            onClear={clearSelection}
+                            onUpload={handleUpload}
+                            onCancel={cancelUpload}
+                        />
 
                         {status.message && (
                             <AnimatePresence mode="wait">
@@ -902,34 +706,31 @@ export default function EventDetailsPage() {
                     <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
 
                         <div className="border-b border-zinc-100 px-5 py-4">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <h2 className="text-sm font-bold text-zinc-900">Guest Registration QR</h2>
-                                    <p className="mt-0.5 text-[11px] text-zinc-400">Scan to register · auto face-match enabled</p>
-                                </div>
-                                <div className="flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 p-1">
+                            <div>
+                                <h2 className="whitespace-nowrap text-base font-bold text-zinc-900">Guest Registration QR</h2>
+                                <div className="mt-3 grid grid-cols-2 gap-2">
                                     <button
                                         onClick={() => { setIsQrLogoOpen(false); setIsQrBrandingOpen((v) => !v); }}
                                         type="button"
-                                        className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
+                                        className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg border text-sm font-semibold transition ${
                                             isQrBrandingOpen
-                                                ? "bg-zinc-900 text-white shadow-sm"
-                                                : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
+                                                ? "border-zinc-900 bg-zinc-900 text-white"
+                                                : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
                                         }`}
                                     >
-                                        <Globe2 className="h-3.5 w-3.5" />
+                                        <Globe2 className="h-4 w-4" />
                                         Website
                                     </button>
                                     <button
                                         onClick={() => { setIsQrBrandingOpen(false); setIsQrLogoOpen((v) => !v); }}
                                         type="button"
-                                        className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
+                                        className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg border text-sm font-semibold transition ${
                                             isQrLogoOpen
-                                                ? "bg-zinc-900 text-white shadow-sm"
-                                                : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
+                                                ? "border-zinc-900 bg-zinc-900 text-white"
+                                                : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
                                         }`}
                                     >
-                                        <Paintbrush className="h-3.5 w-3.5" />
+                                        <Paintbrush className="h-4 w-4" />
                                         Logo
                                         {qrLogoSrc && (
                                             <span className="ml-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500" />
@@ -1117,67 +918,7 @@ export default function EventDetailsPage() {
                         </div>
                     </div>
 
-                    <div className="rounded-xl border border-zinc-200 bg-white p-5 backdrop-blur-xl space-y-4">
-                        <div className="flex items-center justify-between">
-                            <h2 className="text-lg font-semibold flex items-center gap-2">
-                                <Download className="h-5 w-5 text-zinc-700" />
-                                Delivery Stats
-                            </h2>
-                            <button
-                                onClick={() => event?.code && fetchDownloadStats(event.code)}
-                                disabled={statsLoading}
-                                title="Refresh stats"
-                                className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 disabled:opacity-50"
-                            >
-                                <RefreshCw className={`h-3.5 w-3.5 ${statsLoading ? "animate-spin" : ""}`} />
-                                {statsLoading ? "Updating…" : "Refresh"}
-                            </button>
-                        </div>
-
-                        {statsLoading && downloadStats.allTimeDownloads === 0 ? (
-                            <div className="space-y-3 animate-pulse">
-                                {[1, 2, 3, 4].map(i => (
-                                    <div key={i} className="flex justify-between items-center py-1">
-                                        <div className="h-3 w-28 rounded bg-zinc-100" />
-                                        <div className="h-3 w-10 rounded bg-zinc-100" />
-                                    </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="space-y-0">
-                                <div className="flex justify-between items-center text-sm border-b border-zinc-100 py-3">
-                                    <span className="text-zinc-500">Total Downloads</span>
-                                    <span className="font-semibold text-zinc-900">{downloadStats.allTimeDownloads}</span>
-                                </div>
-                                <div className="flex justify-between items-center text-sm border-b border-zinc-100 py-3">
-                                    <span className="text-zinc-500">Today</span>
-                                    <span className="font-semibold text-zinc-900">{downloadStats.todayDownloads}</span>
-                                </div>
-                                <div className="flex justify-between items-center text-sm border-b border-zinc-100 py-3">
-                                    <span className="text-zinc-500">Photos Delivered</span>
-                                    <span className="font-semibold text-zinc-900">
-                                        {downloadStats.downloadedPhotos}/{downloadStats.totalPhotos}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between items-center text-sm border-b border-zinc-100 py-3">
-                                    <span className="text-zinc-500">Unique Guests</span>
-                                    <span className="font-semibold text-zinc-900">{downloadStats.uniqueGuestsDownloaded}</span>
-                                </div>
-                                <div className="pt-3">
-                                    <div className="flex justify-between text-xs text-zinc-500 mb-1.5">
-                                        <span>Delivery Coverage</span>
-                                        <span className="font-semibold text-zinc-700">{downloadStats.downloadCoveragePercent}%</span>
-                                    </div>
-                                    <div className="h-1.5 w-full rounded-full bg-zinc-100 overflow-hidden">
-                                        <div
-                                            className="h-full rounded-full bg-zinc-800 transition-all duration-500"
-                                            style={{ width: `${downloadStats.downloadCoveragePercent}%` }}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                    </div>
+                    <DeliveryStats key={event.code} eventCode={event.code} refreshSignal={statsSignal} />
                 </div>
 
             </div>
